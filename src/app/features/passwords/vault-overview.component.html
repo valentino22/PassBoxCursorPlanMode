@@ -1,0 +1,45 @@
+<section class="vault-overview">
+  <header class="overview-header">
+    <div>
+      <h2>Vault</h2>
+      <p>{{ filteredEntries().length }} saved item(s)</p>
+    </div>
+    <button type="button" (click)="onCreate()">Add Entry</button>
+  </header>
+
+  <label class="search-field">
+    <span>Search</span>
+    <input
+      type="search"
+      placeholder="Filter by title or username"
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+    />
+  </label>
+
+  @if (filteredEntries().length === 0) {
+    <div class="empty-state">
+      <p>No entries yet.</p>
+      <p>Add your first password to get started.</p>
+    </div>
+  } @else {
+    <ul class="entry-list">
+      @for (entry of filteredEntries(); track trackById) {
+        <li
+          (click)="onOpen(entry)"
+          (keydown.enter)="onOpen(entry)"
+          tabindex="0"
+        >
+          <div class="entry-main">
+            <h3>{{ entry.title }}</h3>
+            <p>{{ entry.username }}</p>
+          </div>
+          <div class="entry-meta">
+            <span>Updated {{ entry.updatedAt | date : 'medium' }}</span>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>
+

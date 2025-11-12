@@ -1,0 +1,50 @@
+<section class="settings">
+  <h2>Settings</h2>
+  <p class="hint">
+    Adjust auto-lock behavior and manage your local vault data.
+  </p>
+
+  <form [formGroup]="form" (ngSubmit)="onSave()" class="settings-form">
+    <label>
+      <span>Auto-lock after (minutes)</span>
+      <input
+        type="number"
+        formControlName="autoLockMinutes"
+        min="1"
+        max="120"
+      />
+    </label>
+    @if (
+      form.get('autoLockMinutes')?.touched &&
+      form.get('autoLockMinutes')?.invalid
+    ) {
+      <p class="error">
+        Enter a value between 1 and 120 minutes.
+      </p>
+    }
+
+    <button type="submit" [disabled]="busy()">
+      {{ busy() ? 'Saving…' : 'Save Settings' }}
+    </button>
+  </form>
+
+  <section class="danger-zone">
+    <h3>Danger zone</h3>
+    <p>
+      Clearing the vault removes all stored passwords from this device.
+      This cannot be undone.
+    </p>
+    <button type="button" (click)="onClearAll()" [disabled]="busy()">
+      Clear Vault Data
+    </button>
+  </section>
+
+  @if (message()) {
+    <p class="message">{{ message() }}</p>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+</section>
+

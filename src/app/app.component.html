@@ -1,0 +1,18 @@
+<div class="app-shell">
+  <header class="app-header">
+    <div class="brand">PassBox</div>
+    @if (unlocked()) {
+      <nav class="app-nav">
+        <a routerLink="/vault" routerLinkActive="active">Vault</a>
+        <a routerLink="/vault/settings" routerLinkActive="active">Settings</a>
+        <span class="user-tag">{{ userLabel() }}</span>
+        <button type="button" class="lock-button" (click)="onLockClick()">
+          Lock Vault
+        </button>
+      </nav>
+    }
+  </header>
+  <main class="app-main">
+    <router-outlet />
+  </main>
+</div>

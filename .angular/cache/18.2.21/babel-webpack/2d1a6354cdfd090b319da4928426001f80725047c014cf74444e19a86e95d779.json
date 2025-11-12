@@ -1,0 +1,1 @@
+{"ast":null,"code":"export const LOCAL_VAULT_STORAGE_KEY = 'passbox:vault';","map":null,"metadata":{},"sourceType":"module","externalDependencies":[]}

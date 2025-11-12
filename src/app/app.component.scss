@@ -1,0 +1,78 @@
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  background: rgba(15, 23, 42, 0.9);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+}
+
+.brand {
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.app-nav a {
+  text-decoration: none;
+  color: inherit;
+  opacity: 0.8;
+  transition: opacity 120ms ease;
+}
+
+.app-nav a.active,
+.app-nav a:hover {
+  opacity: 1;
+}
+
+.user-tag {
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background-color: rgba(14, 165, 233, 0.15);
+  font-size: 0.85rem;
+}
+
+.lock-button {
+  border: none;
+  border-radius: 0.5rem;
+  background: rgba(244, 63, 94, 0.2);
+  color: #f87171;
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.lock-button:hover {
+  background: rgba(244, 63, 94, 0.35);
+}
+
+.app-main {
+  flex: 1;
+  padding: 1.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 768px) {
+  .app-header {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .app-main {
+    padding: 1rem;
+  }
+}

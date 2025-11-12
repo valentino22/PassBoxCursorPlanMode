@@ -1,0 +1,100 @@
+<section class="entry-editor">
+  <header class="editor-header">
+    <div>
+      <h2>{{ editing() ? 'Edit Entry' : 'New Entry' }}</h2>
+      @if (editing()) {
+        <p>
+          Created
+          {{ (existingEntry()?.createdAt ?? '') | date : 'medium' }}
+        </p>
+      }
+    </div>
+    <div class="header-actions">
+      <button type="button" (click)="togglePassword()">
+        {{ showPassword() ? 'Hide Password' : 'Show Password' }}
+      </button>
+      <button type="button" (click)="onDelete()" [disabled]="!editing()">
+        Delete
+      </button>
+    </div>
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="editor-form">
+    <div class="field-group">
+      <label>
+        <span>Title</span>
+        <input type="text" formControlName="title" />
+      </label>
+      @if (
+        form.get('title')?.touched &&
+        form.get('title')?.invalid
+      ) {
+        <p class="error">Title is required.</p>
+      }
+    </div>
+
+    <div class="field-group">
+      <label>
+        <span>Username</span>
+        <input type="text" formControlName="username" />
+      </label>
+      @if (
+        form.get('username')?.touched &&
+        form.get('username')?.invalid
+      ) {
+        <p class="error">Username is required.</p>
+      }
+    </div>
+
+    <div class="field-group">
+      <label>
+        <span>Password</span>
+        <input
+          [type]="showPassword() ? 'text' : 'password'"
+          formControlName="password"
+          autocomplete="new-password"
+        />
+      </label>
+      @if (
+        form.get('password')?.touched &&
+        form.get('password')?.invalid
+      ) {
+        <p class="error">
+          Password must be at least 8 characters.
+        </p>
+      }
+    </div>
+
+    <div class="field-group">
+      <label>
+        <span>URL</span>
+        <input
+          type="url"
+          formControlName="url"
+          placeholder="https://example"
+        />
+      </label>
+    </div>
+
+    <div class="field-group">
+      <label>
+        <span>Notes</span>
+        <textarea rows="4" formControlName="notes"></textarea>
+      </label>
+    </div>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <footer class="editor-footer">
+      <button type="submit" [disabled]="busy()">
+        {{ busy() ? 'Saving…' : 'Save Entry' }}
+      </button>
+      <button type="button" (click)="onCancel()">
+        Cancel
+      </button>
+    </footer>
+  </form>
+</section>
+

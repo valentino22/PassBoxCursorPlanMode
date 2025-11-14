@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   signal
@@ -16,10 +17,12 @@ import {
   Validators
 } from '@angular/forms';
 import { Router } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { startWith } from 'rxjs';
 import { VaultService } from '../../core/vault/vault.service';
 
 type MasterMode = 'setup' | 'unlock';
+type PasswordStrength = 'empty' | 'weak' | 'medium' | 'strong';
 
 @Component({
   standalone: true,
@@ -37,11 +40,24 @@ export class MasterPasswordComponent {
   protected readonly mode = signal<MasterMode>('unlock');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly showPassword = signal(false);
+  protected readonly showConfirm = signal(false);
 
   protected readonly form: FormGroup = this.fb.group({
     password: ['', [Validators.required, Validators.minLength(8)]],
     confirm: ['']
   });
+
+  private readonly passwordValue = toSignal(
+    (this.form.get('password') as AbstractControl).valueChanges.pipe(
+      startWith(this.form.get('password')?.value ?? '')
+    ),
+    { initialValue: this.form.get('password')?.value ?? '' }
+  );
+
+  protected readonly passwordStrength = computed<PasswordStrength>(() =>
+    this.evaluateStrength((this.passwordValue() as string) ?? '')
+  );
 
   constructor() {
     void this.resolveMode();
@@ -61,6 +77,11 @@ export class MasterPasswordComponent {
       .subscribe(() =>
         this.form.get('confirm')?.updateValueAndValidity()
       );
+    effect(() => {
+      if (this.mode() === 'unlock') {
+        this.showConfirm.set(false);
+      }
+    });
   }
 
   protected async onSubmit(): Promise<void> {
@@ -90,6 +111,51 @@ export class MasterPasswordComponent {
     } finally {
       this.busy.set(false);
       this.form.reset();
+      this.showPassword.set(false);
+      this.showConfirm.set(false);
+    }
+  }
+
+  protected heading(): string {
+    return this.mode() === 'setup'
+      ? 'Create Your Master Password'
+      : 'Welcome Back';
+  }
+
+  protected description(): string {
+    return this.mode() === 'setup'
+      ? 'Choose a strong, memorable password. Only you can unlock your vault.'
+      : 'Unlock your vault to continue managing your passwords securely.';
+  }
+
+  protected helperText(): string {
+    return this.mode() === 'setup'
+      ? 'We cannot recover your master password. Store it securely.'
+      : 'Forgotten your password? Clearing data in settings will remove the vault permanently.';
+  }
+
+  protected passwordAutocomplete(): string {
+    return this.mode() === 'setup' ? 'new-password' : 'current-password';
+  }
+
+  protected toggleVisibility(field: 'password' | 'confirm'): void {
+    if (field === 'password') {
+      this.showPassword.update((value) => !value);
+      return;
+    }
+    this.showConfirm.update((value) => !value);
+  }
+
+  protected passwordStrengthLabel(): string {
+    switch (this.passwordStrength()) {
+      case 'weak':
+        return 'Weak';
+      case 'medium':
+        return 'Medium';
+      case 'strong':
+        return 'Strong';
+      default:
+        return 'Start typing';
     }
   }
 
@@ -109,5 +175,28 @@ export class MasterPasswordComponent {
       return password === confirm ? null : { mismatch: true };
     };
   }
+
+  private evaluateStrength(value: string): PasswordStrength {
+    const password = value ?? '';
+    if (!password) {
+      return 'empty';
+    }
+    const lengthScore = password.length >= 12 ? 2 : password.length >= 8 ? 1 : 0;
+    const hasUpper = /[A-Z]/.test(password);
+    const hasLower = /[a-z]/.test(password);
+    const hasDigit = /\d/.test(password);
+    const hasSymbol = /[^A-Za-z0-9]/.test(password);
+    const complexity =
+      Number(hasUpper && hasLower) + Number(hasDigit) + Number(hasSymbol);
+    const totalScore = lengthScore + complexity;
+    if (totalScore <= 1) {
+      return 'weak';
+    }
+    if (totalScore <= 3) {
+      return 'medium';
+    }
+    return 'strong';
+  }
 }
+
 

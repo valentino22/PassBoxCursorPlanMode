@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   font-family:
     'Inter',
     system-ui,
@@ -7,14 +7,14 @@
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  background-color: #121212;
-  color: #f1f5f9;
+  background-color: #f6f6f8;
+  color: #0f172a;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background: linear-gradient(180deg, #1e1e2f 0%, #121212 100%);
+  background-color: #f6f6f8;
 }
 
 a {
@@ -23,4 +23,12 @@ a {
 
 button {
   font: inherit;
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
 }

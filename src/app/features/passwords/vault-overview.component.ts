@@ -53,6 +53,22 @@ export class VaultOverviewComponent {
     void this.router.navigate(['/vault/entries', entry.id]);
   }
 
+  protected faviconFor(entry: VaultEntry): string | null {
+    const value = entry.url?.trim();
+    if (!value) {
+      return null;
+    }
+    const normalised = value.startsWith('http')
+      ? value
+      : `https://${value}`;
+    try {
+      const { hostname } = new URL(normalised);
+      return `https://www.google.com/s2/favicons?domain=${hostname}&sz=128`;
+    } catch {
+      return null;
+    }
+  }
+
   protected trackById(_: number, entry: VaultEntry): string {
     return entry.id;
   }

@@ -1,50 +1,260 @@
-<section class="settings">
-  <h2>Settings</h2>
-  <p class="hint">
-    Adjust auto-lock behavior and manage your local vault data.
-  </p>
+<section class="settings-screen">
+  <header class="settings-hero">
+    <div class="settings-hero__icon">
+      <span class="material-symbols-outlined">tune</span>
+    </div>
+    <div>
+      <h1>Settings</h1>
+      <p>Fine tune security preferences and manage vault data.</p>
+    </div>
+  </header>
 
-  <form [formGroup]="form" (ngSubmit)="onSave()" class="settings-form">
-    <label>
-      <span>Auto-lock after (minutes)</span>
-      <input
-        type="number"
-        formControlName="autoLockMinutes"
-        min="1"
-        max="120"
-      />
-    </label>
+  <form
+    [formGroup]="form"
+    (ngSubmit)="onSave()"
+    class="settings-card"
+    novalidate
+  >
+    <div class="settings-card__heading">
+      <h2>Security</h2>
+      <p>Choose how long PassBox stays unlocked and enable biometrics.</p>
+    </div>
+
+    <div class="settings-item">
+      <div class="settings-item__info">
+        <h3>Auto-lock inactivity</h3>
+        <p>Automatically lock your vault after inactivity.</p>
+      </div>
+      <div class="settings-item__action">
+        <select
+          [value]="autoLockSelectValue()"
+          (change)="onAutoLockSelect($event)"
+          [disabled]="busy()"
+        >
+          @for (minutes of autoLockOptions; track minutes) {
+            <option [value]="minutes">
+              {{
+                minutes < 60
+                  ? minutes + ' minute' + (minutes === 1 ? '' : 's')
+                  : '1 hour'
+              }}
+            </option>
+          }
+          <option value="custom">Custom</option>
+        </select>
+        @if (isCustomAutoLock()) {
+          <div class="settings-custom-field">
+            <label for="custom-auto-lock">Custom minutes</label>
+            <input
+              id="custom-auto-lock"
+              type="number"
+              min="1"
+              max="120"
+              formControlName="autoLockMinutes"
+              [disabled]="busy()"
+            />
+          </div>
+        }
+      </div>
+    </div>
+
     @if (
       form.get('autoLockMinutes')?.touched &&
       form.get('autoLockMinutes')?.invalid
     ) {
-      <p class="error">
+      <p class="settings-feedback settings-feedback--error">
         Enter a value between 1 and 120 minutes.
       </p>
     }
 
-    <button type="submit" [disabled]="busy()">
-      {{ busy() ? 'Saving…' : 'Save Settings' }}
+    <div class="settings-item">
+      <div class="settings-item__info">
+        <h3>Biometric unlock</h3>
+        <p>Use Face ID or Touch ID on supported devices.</p>
+      </div>
+      <label class="settings-toggle">
+        <input
+          type="checkbox"
+          formControlName="biometricUnlockEnabled"
+          [disabled]="busy()"
+        />
+        <span class="settings-toggle__thumb"></span>
+      </label>
+    </div>
+
+    @if (message()) {
+      <p class="settings-feedback settings-feedback--success">
+        {{ message() }}
+      </p>
+    }
+
+    @if (error()) {
+      <p class="settings-feedback settings-feedback--error">
+        {{ error() }}
+      </p>
+    }
+
+    <button class="settings-primary" type="submit" [disabled]="busy()">
+      {{ busy() ? 'Saving…' : 'Save changes' }}
     </button>
   </form>
 
-  <section class="danger-zone">
-    <h3>Danger zone</h3>
-    <p>
-      Clearing the vault removes all stored passwords from this device.
-      This cannot be undone.
-    </p>
-    <button type="button" (click)="onClearAll()" [disabled]="busy()">
-      Clear Vault Data
+  <section class="settings-card settings-card--danger">
+    <div class="settings-card__heading">
+      <h2>Data management</h2>
+      <p>
+        Permanently remove all vault data stored on this device.
+        This cannot be undone.
+      </p>
+    </div>
+    <button
+      type="button"
+      class="settings-danger__button"
+      (click)="startClearFlow()"
+      [disabled]="busy()"
+    >
+      <span class="material-symbols-outlined">delete_forever</span>
+      Delete all vault data
     </button>
+    <p class="settings-card__note">
+      Deleted entries cannot be recovered after this action.
+    </p>
   </section>
 
-  @if (message()) {
-    <p class="message">{{ message() }}</p>
+  @if (clearDialogStep() === 1) {
+    <div class="settings-modal">
+      <div class="settings-modal__scrim"></div>
+      <section
+        class="settings-modal__panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="clear-data-title"
+      >
+        <header class="settings-modal__header">
+          <button
+            type="button"
+            class="settings-modal__close"
+            aria-label="Close"
+            (click)="cancelClearFlow()"
+          >
+            <span class="material-symbols-outlined">close</span>
+          </button>
+          <h2 id="clear-data-title">Confirm data deletion</h2>
+          <span class="settings-modal__spacer"></span>
+        </header>
+        <div class="settings-modal__body">
+          <div class="settings-modal__icon settings-modal__icon--danger">
+            <span class="material-symbols-outlined">delete_sweep</span>
+          </div>
+          <h3>Initiate data deletion</h3>
+          <p>
+            You are about to permanently delete all data stored in
+            your vault. This action cannot be reversed.
+          </p>
+          <p class="settings-modal__label">Data types to be deleted:</p>
+          <ul class="settings-modal__list">
+            <li>
+              <span class="material-symbols-outlined">check_circle</span>
+              Passwords
+            </li>
+            <li>
+              <span class="material-symbols-outlined">check_circle</span>
+              Secure notes
+            </li>
+            <li>
+              <span class="material-symbols-outlined">check_circle</span>
+              Credit cards
+            </li>
+            <li>
+              <span class="material-symbols-outlined">check_circle</span>
+              Identities
+            </li>
+            <li>
+              <span class="material-symbols-outlined">check_circle</span>
+              Application settings
+            </li>
+          </ul>
+        </div>
+        <footer class="settings-modal__footer">
+          <button
+            type="button"
+            class="settings-primary settings-primary--danger"
+            (click)="goToFinalClearStep()"
+            [disabled]="busy()"
+          >
+            I understand, continue
+          </button>
+          <button
+            type="button"
+            class="settings-secondary"
+            (click)="cancelClearFlow()"
+            [disabled]="busy()"
+          >
+            Cancel
+          </button>
+        </footer>
+      </section>
+    </div>
   }
 
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
+  @if (clearDialogStep() === 2) {
+    <div class="settings-modal">
+      <div class="settings-modal__scrim"></div>
+      <section
+        class="settings-modal__panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="clear-data-final-title"
+      >
+        <header class="settings-modal__header">
+          <button
+            type="button"
+            class="settings-modal__close"
+            aria-label="Back"
+            (click)="goBackToSummary()"
+          >
+            <span class="material-symbols-outlined">arrow_back</span>
+          </button>
+          <h2 id="clear-data-final-title">Confirm data deletion</h2>
+          <span class="settings-modal__spacer"></span>
+        </header>
+        <div class="settings-modal__body">
+          <div class="settings-modal__icon settings-modal__icon--warn">
+            <span class="material-symbols-outlined">warning</span>
+          </div>
+          <h3>Final confirmation</h3>
+          <p>
+            To finalize deletion of your vault data, type
+            <strong>DELETE</strong> below. This action is permanent.
+          </p>
+          <input
+            type="text"
+            placeholder="DELETE"
+            [value]="deletePhrase()"
+            (input)="onDeletePhraseInput($event)"
+            [disabled]="busy()"
+          />
+        </div>
+        <footer class="settings-modal__footer">
+          <button
+            type="button"
+            class="settings-primary settings-primary--danger"
+            (click)="confirmClearFlow()"
+            [disabled]="confirmDisabled()"
+          >
+            Confirm &amp; delete all data
+          </button>
+          <button
+            type="button"
+            class="settings-secondary"
+            (click)="cancelClearFlow()"
+            [disabled]="busy()"
+          >
+            Cancel
+          </button>
+        </footer>
+      </section>
+    </div>
   }
 </section>
 

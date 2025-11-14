@@ -8,6 +8,7 @@ import {
   signal
 } from '@angular/core';
 import {
+  AbstractControl,
   FormBuilder,
   FormGroup,
   ReactiveFormsModule,
@@ -15,9 +16,11 @@ import {
 } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { map } from 'rxjs';
+import { map, startWith } from 'rxjs';
 import { VaultService } from '../../core/vault/vault.service';
 import { VaultEntry } from '../../shared/models/vault-entry.model';
+
+type PasswordStrength = 'empty' | 'weak' | 'medium' | 'strong';
 
 @Component({
   standalone: true,
@@ -38,9 +41,14 @@ export class VaultEntryEditorComponent {
     { initialValue: null }
   );
 
+  private copyTimeout: ReturnType<typeof setTimeout> | null = null;
+
   protected readonly showPassword = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly copyStatus = signal<'idle' | 'success' | 'error'>(
+    'idle'
+  );
 
   protected readonly form: FormGroup = this.fb.group({
     title: ['', [Validators.required]],
@@ -49,6 +57,17 @@ export class VaultEntryEditorComponent {
     url: [''],
     notes: ['']
   });
+
+  private readonly passwordValue = toSignal(
+    (this.form.get('password') as AbstractControl).valueChanges.pipe(
+      startWith(this.form.get('password')?.value ?? '')
+    ),
+    { initialValue: this.form.get('password')?.value ?? '' }
+  );
+
+  protected readonly passwordStrength = computed<PasswordStrength>(() =>
+    this.evaluateStrength((this.passwordValue() as string) ?? '')
+  );
 
   protected readonly existingEntry = computed(() => {
     const id = this.entryId();
@@ -78,6 +97,44 @@ export class VaultEntryEditorComponent {
 
   protected togglePassword(): void {
     this.showPassword.update((value) => !value);
+  }
+
+  protected async onCopyUsername(): Promise<void> {
+    const username = (this.form.get('username')?.value ?? '').trim();
+    if (!username) {
+      this.setCopyStatus('error');
+      return;
+    }
+    if (!navigator?.clipboard?.writeText) {
+      this.setCopyStatus('error');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(username);
+      this.setCopyStatus('success');
+    } catch {
+      this.setCopyStatus('error');
+    }
+  }
+
+  protected onGeneratePassword(): void {
+    const password = this.generatePassword(18);
+    this.form.get('password')?.setValue(password);
+    this.form.get('password')?.markAsDirty();
+    this.showPassword.set(true);
+  }
+
+  protected passwordStrengthLabel(): string {
+    switch (this.passwordStrength()) {
+      case 'weak':
+        return 'Weak';
+      case 'medium':
+        return 'Medium';
+      case 'strong':
+        return 'Strong';
+      default:
+        return 'Start typing';
+    }
   }
 
   protected async onSubmit(): Promise<void> {
@@ -125,6 +182,7 @@ export class VaultEntryEditorComponent {
       );
     } finally {
       this.busy.set(false);
+      this.setCopyStatus('idle');
     }
   }
 
@@ -157,6 +215,66 @@ export class VaultEntryEditorComponent {
 
   protected onCancel(): void {
     void this.router.navigateByUrl('/vault');
+  }
+
+  private setCopyStatus(
+    status: 'idle' | 'success' | 'error'
+  ): void {
+    this.copyStatus.set(status);
+    if (this.copyTimeout) {
+      clearTimeout(this.copyTimeout);
+    }
+    if (status === 'idle') {
+      this.copyTimeout = null;
+      return;
+    }
+    this.copyTimeout = window.setTimeout(() => {
+      this.copyStatus.set('idle');
+      this.copyTimeout = null;
+    }, 1800);
+  }
+
+  private generatePassword(length = 18): string {
+    const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const lowercase = 'abcdefghijklmnopqrstuvwxyz';
+    const digits = '0123456789';
+    const symbols = '!@#$%^&*()-_=+[]{};:,.<>/?';
+    const all = uppercase + lowercase + digits + symbols;
+    const segments = [
+      uppercase[Math.floor(Math.random() * uppercase.length)],
+      lowercase[Math.floor(Math.random() * lowercase.length)],
+      digits[Math.floor(Math.random() * digits.length)],
+      symbols[Math.floor(Math.random() * symbols.length)]
+    ];
+    for (let index = segments.length; index < length; index += 1) {
+      const random = Math.floor(Math.random() * all.length);
+      segments.push(all[random]);
+    }
+    return segments
+      .sort(() => Math.random() - 0.5)
+      .join('');
+  }
+
+  private evaluateStrength(value: string): PasswordStrength {
+    const password = value ?? '';
+    if (!password) {
+      return 'empty';
+    }
+    const lengthScore = password.length >= 12 ? 2 : password.length >= 8 ? 1 : 0;
+    const hasUpper = /[A-Z]/.test(password);
+    const hasLower = /[a-z]/.test(password);
+    const hasDigit = /\d/.test(password);
+    const hasSymbol = /[^A-Za-z0-9]/.test(password);
+    const complexity =
+      Number(hasUpper && hasLower) + Number(hasDigit) + Number(hasSymbol);
+    const totalScore = lengthScore + complexity;
+    if (totalScore <= 1) {
+      return 'weak';
+    }
+    if (totalScore <= 3) {
+      return 'medium';
+    }
+    return 'strong';
   }
 }
 

@@ -1,100 +1,204 @@
-<section class="entry-editor">
-  <header class="editor-header">
-    <div>
-      <h2>{{ editing() ? 'Edit Entry' : 'New Entry' }}</h2>
+<form
+  class="entry-editor"
+  [formGroup]="form"
+  (ngSubmit)="onSubmit()"
+  novalidate
+>
+  <header class="entry-app-bar">
+    <button
+      type="button"
+      class="entry-app-bar__button"
+      aria-label="Go back"
+      (click)="onCancel()"
+    >
+      <span class="material-symbols-outlined">arrow_back</span>
+    </button>
+    <div class="entry-app-bar__title">
+      <h1>{{ editing() ? 'Edit Entry' : 'New Entry' }}</h1>
       @if (editing()) {
-        <p>
-          Created
-          {{ (existingEntry()?.createdAt ?? '') | date : 'medium' }}
-        </p>
+        <span>
+          Last updated
+          {{ (existingEntry()?.updatedAt ?? '') | date : 'medium' }}
+        </span>
       }
     </div>
-    <div class="header-actions">
-      <button type="button" (click)="togglePassword()">
-        {{ showPassword() ? 'Hide Password' : 'Show Password' }}
-      </button>
-      <button type="button" (click)="onDelete()" [disabled]="!editing()">
-        Delete
-      </button>
-    </div>
+    <button
+      class="entry-app-bar__button entry-app-bar__button--primary"
+      type="submit"
+      [disabled]="busy()"
+    >
+      {{ busy() ? 'Saving…' : 'Save' }}
+    </button>
   </header>
 
-  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="editor-form">
-    <div class="field-group">
-      <label>
-        <span>Title</span>
-        <input type="text" formControlName="title" />
-      </label>
+  <section class="entry-body">
+    <div class="entry-field">
+      <label for="entry-title">Title</label>
+      <input
+        id="entry-title"
+        type="text"
+        formControlName="title"
+        placeholder="e.g. Google Account"
+      />
       @if (
         form.get('title')?.touched &&
         form.get('title')?.invalid
       ) {
-        <p class="error">Title is required.</p>
+        <p class="entry-error">Title is required.</p>
       }
     </div>
 
-    <div class="field-group">
-      <label>
-        <span>Username</span>
-        <input type="text" formControlName="username" />
-      </label>
+    <div class="entry-field">
+      <label for="entry-username">Username / Email</label>
+      <div class="entry-field__control">
+        <input
+          id="entry-username"
+          type="text"
+          formControlName="username"
+          placeholder="username@example.com"
+        />
+        <button
+          type="button"
+          class="entry-icon-button"
+          aria-label="Copy username"
+          (click)="onCopyUsername()"
+        >
+          <span class="material-symbols-outlined">content_copy</span>
+        </button>
+      </div>
       @if (
         form.get('username')?.touched &&
         form.get('username')?.invalid
       ) {
-        <p class="error">Username is required.</p>
+        <p class="entry-error">Username is required.</p>
       }
     </div>
 
-    <div class="field-group">
-      <label>
-        <span>Password</span>
+    <div class="entry-field entry-field--password">
+      <label for="entry-password">Password</label>
+      <div class="entry-field__control">
         <input
+          id="entry-password"
           [type]="showPassword() ? 'text' : 'password'"
           formControlName="password"
           autocomplete="new-password"
+          placeholder="••••••••"
         />
-      </label>
+        <button
+          type="button"
+          class="entry-icon-button"
+          aria-label="Toggle password visibility"
+          (click)="togglePassword()"
+        >
+          <span class="material-symbols-outlined">
+            {{ showPassword() ? 'visibility_off' : 'visibility' }}
+          </span>
+        </button>
+      </div>
+      <button
+        type="button"
+        class="entry-text-button"
+        (click)="onGeneratePassword()"
+      >
+        <span class="material-symbols-outlined">autorenew</span>
+        Generate password
+      </button>
       @if (
         form.get('password')?.touched &&
         form.get('password')?.invalid
       ) {
-        <p class="error">
+        <p class="entry-error">
           Password must be at least 8 characters.
         </p>
       }
+
+      <div
+        class="entry-strength"
+        [attr.data-strength]="passwordStrength()"
+      >
+        <div class="entry-strength__labels">
+          <span>Password strength</span>
+          <span>{{ passwordStrengthLabel() }}</span>
+        </div>
+        <div class="entry-strength__meter">
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </div>
     </div>
 
-    <div class="field-group">
-      <label>
-        <span>URL</span>
+    <div class="entry-field">
+      <label for="entry-url">Website</label>
+      <div class="entry-field__control entry-field__control--icon">
+        <span class="material-symbols-outlined">link</span>
         <input
+          id="entry-url"
           type="url"
           formControlName="url"
-          placeholder="https://example"
+          placeholder="https://example.com"
         />
-      </label>
+      </div>
     </div>
 
-    <div class="field-group">
-      <label>
-        <span>Notes</span>
-        <textarea rows="4" formControlName="notes"></textarea>
-      </label>
+    <div class="entry-field">
+      <label for="entry-notes">Notes</label>
+      <textarea
+        id="entry-notes"
+        rows="4"
+        formControlName="notes"
+        placeholder="Add any additional information…"
+      ></textarea>
     </div>
 
-    @if (error()) {
-      <p class="error">{{ error() }}</p>
+    @if (copyStatus() === 'success') {
+      <p class="entry-toast" role="status">Username copied</p>
+    } @else if (copyStatus() === 'error') {
+      <p class="entry-toast entry-toast--error" role="status">
+        Unable to copy username
+      </p>
     }
 
-    <footer class="editor-footer">
-      <button type="submit" [disabled]="busy()">
-        {{ busy() ? 'Saving…' : 'Save Entry' }}
-      </button>
-      <button type="button" (click)="onCancel()">
-        Cancel
-      </button>
-    </footer>
-  </form>
-</section>
+    @if (error()) {
+      <p class="entry-error entry-error--inline">{{ error() }}</p>
+    }
+
+    @if (editing()) {
+      <dl class="entry-meta">
+        <div>
+          <dt>Created</dt>
+          <dd>
+            {{ (existingEntry()?.createdAt ?? '') | date : 'medium' }}
+          </dd>
+        </div>
+        <div>
+          <dt>Last modified</dt>
+          <dd>
+            {{ (existingEntry()?.updatedAt ?? '') | date : 'medium' }}
+          </dd>
+        </div>
+      </dl>
+    }
+  </section>
+
+  <footer class="entry-footer">
+    <button
+      type="button"
+      class="entry-footer__danger"
+      (click)="onDelete()"
+      [disabled]="!editing() || busy()"
+    >
+      <span class="material-symbols-outlined">delete</span>
+      Delete entry
+    </button>
+    <button
+      type="button"
+      class="entry-footer__cancel"
+      (click)="onCancel()"
+    >
+      Cancel
+    </button>
+  </footer>
+</form>
 

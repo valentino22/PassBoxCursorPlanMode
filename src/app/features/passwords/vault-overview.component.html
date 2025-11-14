@@ -1,45 +1,108 @@
-<section class="vault-overview">
-  <header class="overview-header">
-    <div>
-      <h2>Vault</h2>
-      <p>{{ filteredEntries().length }} saved item(s)</p>
+<section class="vault-screen">
+  <header class="vault-app-bar">
+    <div class="vault-app-bar__icon">
+      <span class="material-symbols-outlined">lock</span>
     </div>
-    <button type="button" (click)="onCreate()">Add Entry</button>
+    <h1 class="vault-app-bar__title">Vault</h1>
+    <button
+      class="vault-app-bar__action"
+      type="button"
+      (click)="onCreate()"
+    >
+      <span class="material-symbols-outlined">add_circle</span>
+    </button>
   </header>
 
-  <label class="search-field">
-    <span>Search</span>
-    <input
-      type="search"
-      placeholder="Filter by title or username"
-      [ngModel]="query()"
-      (ngModelChange)="query.set($event)"
-    />
-  </label>
+  <div class="vault-search">
+    <label for="vault-search-input">Search vault</label>
+    <div class="vault-search__control">
+      <span class="material-symbols-outlined">search</span>
+      <input
+        id="vault-search-input"
+        type="search"
+        placeholder="Search by title, username, or URL"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event)"
+      />
+      @if (query()) {
+        <button
+          type="button"
+          class="vault-search__clear"
+          (click)="query.set('')"
+          aria-label="Clear search"
+        >
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      }
+    </div>
+  </div>
 
   @if (filteredEntries().length === 0) {
-    <div class="empty-state">
-      <p>No entries yet.</p>
-      <p>Add your first password to get started.</p>
+    <div class="vault-empty">
+      <div class="vault-empty__icon">
+        <span class="material-symbols-outlined">key</span>
+      </div>
+      <h2>No passwords yet</h2>
+      <p>
+        Add your first entry to keep your logins safe, synced, and ready
+        when you need them.
+      </p>
+      <button type="button" (click)="onCreate()">Add a password</button>
     </div>
   } @else {
-    <ul class="entry-list">
-      @for (entry of filteredEntries(); track trackById) {
-        <li
-          (click)="onOpen(entry)"
-          (keydown.enter)="onOpen(entry)"
-          tabindex="0"
-        >
-          <div class="entry-main">
-            <h3>{{ entry.title }}</h3>
-            <p>{{ entry.username }}</p>
-          </div>
-          <div class="entry-meta">
-            <span>Updated {{ entry.updatedAt | date : 'medium' }}</span>
-          </div>
-        </li>
-      }
-    </ul>
+    <section class="vault-list">
+      <header class="vault-list__meta">
+        <span>{{ filteredEntries().length }} saved item(s)</span>
+        <button type="button" (click)="onCreate()">
+          <span class="material-symbols-outlined">add</span>
+          New entry
+        </button>
+      </header>
+      <ul>
+        @for (entry of filteredEntries(); track trackById) {
+          <li>
+            <button
+              type="button"
+              class="vault-row"
+              (click)="onOpen(entry)"
+            >
+              <div class="vault-row__avatar">
+                @if (faviconFor(entry)) {
+                  <img
+                    [src]="faviconFor(entry)!"
+                    [alt]="entry.title + ' logo'"
+                    loading="lazy"
+                  />
+                } @else {
+                  <span>{{ entry.title | slice : 0 : 1 }}</span>
+                }
+              </div>
+              <div class="vault-row__content">
+                <p class="vault-row__title">{{ entry.title }}</p>
+                <p class="vault-row__subtitle">
+                  {{ entry.username }}
+                </p>
+              </div>
+              <div class="vault-row__meta">
+                <span>{{ entry.updatedAt | date : 'mediumDate' }}</span>
+              </div>
+              <span class="material-symbols-outlined vault-row__chevron">
+                chevron_right
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
   }
+
+  <button
+    class="vault-fab"
+    type="button"
+    (click)="onCreate()"
+    aria-label="Add entry"
+  >
+    <span class="material-symbols-outlined">add</span>
+  </button>
 </section>
 

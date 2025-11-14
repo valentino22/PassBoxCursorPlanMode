@@ -11,6 +11,10 @@ import { fromBase64, toBase64 } from '../../shared/utils/base64';
 
 const VAULT_VERSION = 1;
 const DEFAULT_AUTO_LOCK_MINUTES = 5;
+const DEFAULT_CONFIG: VaultConfig = {
+  autoLockMinutes: DEFAULT_AUTO_LOCK_MINUTES,
+  biometricUnlockEnabled: false
+};
 const DERIVATION_ITERATIONS = 250_000;
 const LOCAL_USER: User = {
   id: 'local-user',
@@ -38,7 +42,7 @@ export class VaultService {
     unlocked: false,
     user: LOCAL_USER,
     entries: [],
-    config: { autoLockMinutes: DEFAULT_AUTO_LOCK_MINUTES },
+    config: { ...DEFAULT_CONFIG },
     cryptoKey: null,
     salt: null,
     iterations: DERIVATION_ITERATIONS,
@@ -77,7 +81,7 @@ export class VaultService {
     const initialState: VaultState = {
       userId: LOCAL_USER.id,
       entries: [],
-      config: { autoLockMinutes: DEFAULT_AUTO_LOCK_MINUTES },
+      config: { ...DEFAULT_CONFIG },
       updatedAt: new Date().toISOString()
     };
 
@@ -134,11 +138,13 @@ export class VaultService {
       vaultState = JSON.parse(decrypted) as VaultState;
     }
 
+    const normalizedConfig = this.normalizeConfig(vaultState.config);
+
     this.state.set({
       unlocked: true,
       user: LOCAL_USER,
       entries: vaultState.entries,
-      config: vaultState.config,
+      config: normalizedConfig,
       cryptoKey: key,
       salt: snapshot.masterSalt,
       iterations: snapshot.iterations,
@@ -229,7 +235,10 @@ export class VaultService {
 
   async updateConfig(config: VaultConfig): Promise<void> {
     this.ensureUnlocked();
-    await this.persist(this.state().entries, config);
+    await this.persist(
+      this.state().entries,
+      this.normalizeConfig(config)
+    );
     this.scheduleAutoLock();
   }
 
@@ -238,7 +247,10 @@ export class VaultService {
     this.lock();
   }
 
-  private async persist(entries: VaultEntry[], config: VaultConfig): Promise<void> {
+  private async persist(
+    entries: VaultEntry[],
+    config: VaultConfig
+  ): Promise<void> {
     this.ensureUnlocked();
     const key = this.state().cryptoKey;
     const salt = this.state().salt;
@@ -249,10 +261,12 @@ export class VaultService {
       throw new Error('Vault salt missing');
     }
 
+    const normalizedConfig = this.normalizeConfig(config);
+
     const vaultState: VaultState = {
       userId: LOCAL_USER.id,
       entries,
-      config,
+      config: normalizedConfig,
       updatedAt: new Date().toISOString()
     };
 
@@ -269,7 +283,7 @@ export class VaultService {
       masterKeyHash: await this.crypto.hashKey(key),
       encryptedVault,
       updatedAt: vaultState.updatedAt,
-      config
+      config: normalizedConfig
     };
 
     await this.storage.save(snapshot);
@@ -277,7 +291,7 @@ export class VaultService {
       unlocked: true,
       user: LOCAL_USER,
       entries,
-      config,
+      config: normalizedConfig,
       cryptoKey: key,
       salt: snapshot.masterSalt,
       iterations: snapshot.iterations,
@@ -316,5 +330,16 @@ export class VaultService {
       window.clearTimeout(this.autoLockHandle);
       this.autoLockHandle = null;
     }
+  }
+
+  private normalizeConfig(
+    config?: Partial<VaultConfig> | null
+  ): VaultConfig {
+    return {
+      autoLockMinutes:
+        config?.autoLockMinutes ?? DEFAULT_AUTO_LOCK_MINUTES,
+      biometricUnlockEnabled:
+        config?.biometricUnlockEnabled ?? false
+    };
   }
 }

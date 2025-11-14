@@ -1,0 +1,75 @@
+---
+alwaysApply: true
+---
+
+# Repository Structure
+
+## Root Directory Layout
+
+```
+/Users/ferensz/projects/temp/PassBoxCursorPlanMode
+├─ angular.json          # Angular workspace + build targets
+├─ package.json          # npm metadata + scripts
+├─ package-lock.json     # deterministic dependency graph
+├─ tsconfig.json         # root TypeScript config
+├─ tsconfig.app.json     # app-specific TS overrides
+├─ tsconfig.spec.json    # spec/test TypeScript settings
+├─ README.md             # project overview + usage
+├─ tech.mdc              # tech stack reference (always applies)
+├─ structure.mdc         # structure reference (always applies)
+├─ .gitignore            # ignored paths
+├─ dist/                 # production build artifacts
+├─ node_modules/         # installed dependencies
+└─ src/                  # application source code
+```
+
+## Application Structure (`src/`)
+
+- `app/`
+  - `app.config.ts`, `app.routes.ts` — standalone bootstrap + route map.
+  - `core/` — cross-cutting services (crypto, storage, vault orchestration).
+  - `features/` — domain UIs (auth flow, password vault shell, entries,
+    settings).
+  - `shared/` — reusable models, utilities, and UI building blocks.
+  - `app.component.*` — top-level shell for layout + router outlet.
+- `assets/` — static files (icons, localization payloads when added).
+- `environments/` — `environment.ts` and `.prod.ts` toggles.
+- `styles.scss` — global styles + theme tokens.
+- `main.ts` — entry point bootstrapping the standalone root component.
+- `polyfills.ts` — browser polyfill registration.
+- `index.html` — base HTML document.
+
+### Libraries & Shared Assets
+- External libraries live in `node_modules/` and are referenced via Angular
+  dependency injection.
+- No custom CMS payloads or localized bundles yet; add under
+  `src/assets/i18n/` if localization is introduced.
+
+### Mock Data & Artifacts
+- Mock data is currently generated in-memory by `VaultService`; no dedicated
+  `mocks/` directory exists.
+- Application artifacts (favicons, manifest) can be stored inside `src/assets`
+  as needed.
+
+### Entry Points
+- `main.ts` for the Angular runtime.
+- `index.html` loaded by the dev server and production builds.
+
+## Build & Development Structure
+
+- **Build Entry Points**
+  - `angular.json` — defines `build`, `serve`, `test`, and `lint` targets.
+  - `package.json` — exposes npm scripts delegating to Angular CLI.
+  - `tsconfig*.json` — TypeScript compiler directives for app + tests.
+- **Build Tool Configuration Directory**
+  - Angular CLI centralizes configuration in `angular.json`; no additional
+    task folders are required unless custom builders are introduced.
+- **Tooling & Scripts**
+  - No custom `/scripts` directory; use npm scripts inside `package.json`.
+- **Testing Directory**
+  - Specs co-locate with components/services under `src/`; Karma config is
+    supplied by Angular CLI defaults.
+- **Build Outputs**
+  - `dist/passbox/` — optimized production assets.
+  - Intermediate build state remains inside Angular CLI’s cache; clean by
+    removing `dist/` when necessary.

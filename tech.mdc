@@ -1,0 +1,77 @@
+---
+alwaysApply: true
+---
+
+# Technology Stack
+
+## Build System
+- **Primary Tool:** Angular CLI (`ng`) orchestrates TypeScript compilation and
+  bundling through Webpack integrations.
+- **Package Manager:** npm (lockfile present) handles dependency resolution and
+  script execution.
+- **Build Language:** TypeScript targeting modern ES modules.
+- **CI/CD Setup:** Not yet defined; current workflow is manual local build +
+  push.
+- **Artifact Packaging:** `ng build` emits production-ready assets to
+  `dist/passbox`, suitable for static hosting or CDN deploy.
+
+## Frontend Technologies
+
+### Stack
+- **UI Framework:** Angular 18 using standalone components and signals.
+- **Styling:** Component-scoped SCSS plus global `styles.scss`.
+- **Module System:** ES modules managed through Angular CLI.
+- **Templating:** Angular HTML templates with directives + pipes.
+- **Testing Framework:** Karma + Jasmine (default Angular tooling).
+- **Linting:** No linter configured yet; add ESLint for enforcement.
+
+### Additional Libraries
+- `rxjs` for reactive streams within services.
+- `zone.js` for Angular change detection.
+- Angular CDK not present; no extra UI kit beyond core Angular packages.
+
+## Development Environment
+
+- **Node.js:** 18+ (recommend using `nvm` or `fnm` for version pinning).
+- **npm:** 9+ (bundled with Node 18 releases).
+- **Global CLI:** `@angular/cli` installed via `npm install -g @angular/cli`
+  or executed locally via `npx ng`.
+- **Authentication:** Not required; app is local-only and stores encrypted
+  vault data in browser storage.
+- **Java:** Not needed for this Angular workflow.
+
+### API Mocking
+- No dedicated mocking server; the vault persists encrypted data locally
+  through `VAULT_STORAGE`, so runtime behavior is fully client-side.
+- Build tasks do not reference any mock API endpoints.
+
+## Common Commands
+
+### Development
+- `npm install` — install dependencies.
+- `npm start` — run `ng serve` with hot reload at `http://localhost:4200`.
+- `npx ng serve --configuration production` — preview production
+  optimizations locally.
+
+### Building
+- `npm run build` — compile an optimized production bundle into `dist/passbox`.
+- `npx ng build --configuration development` — explicit dev build if
+  needed for diagnostics.
+
+### Testing
+- `npm test` — launch Karma in watch mode with Jasmine specs.
+- `npx ng test --watch=false` — single-run test execution suited for CI.
+
+### Hot Update
+- Angular dev server (`npm start`) automatically reloads on save; no extra
+  hot-update task is required beyond the running dev server.
+
+## Code Quality
+- **Static Analysis:** Not configured; recommend adding ESLint (`ng add
+  @angular-eslint/schematics`) to enforce style and best practices.
+- **Code Coverage:** `npx ng test --code-coverage` (available via Karma) to
+  emit reports under `coverage/`.
+- **Build Hygiene:** No dedicated cleaning script; remove `dist/` and
+  `node_modules/` manually when needed.
+- **Documentation:** Current docs live in `README.md`; no automated doc tool
+  is wired into the build.
